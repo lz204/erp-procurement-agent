@@ -1,0 +1,33 @@
+# 构建上下文排除项（后端 / 沙箱镜像）
+.git
+_tmp
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 环境变量含 API Key，严禁打进镜像
+# 注意：src/agent/env_utils.py 使用 load_dotenv(override=True)，
+# 若镜像内存在 .env 会覆盖 compose 注入的容器环境变量，因此必须排除。
+.env
+.env.*
+!.env.example
+.dev_token
+.service_token
+.download_secret
+
+# 前端（后端镜像不需要）
+frontend/
+
+# 运行期产物
+src/download/*
+var/
+*.log
+*.zip
+
+# 说明：保留所有 *.md 文件，src/skills/**/SKILL.md 与
+# src/agent/memory/AGENTS.md 是技能系统与系统提示词的运行时依赖。

@@ -1,0 +1,33 @@
+# ============ 环境变量（含 API Key，严禁提交） ============
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# ============ Python ============
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ============ 数据库文件（由 seed.py 重建） ============
+*.db
+*.sqlite
+*.sqlite3
+
+# ============ 日志 ============
+*.log
+*.out.log
+*.err.log
+
+# ============ IDE / 系统 ============
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
