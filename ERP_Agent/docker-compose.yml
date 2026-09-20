@@ -1,0 +1,211 @@
+# ============================================================
+# ERP 智能采购助手 — 本地 Docker 部署编排
+#
+# 架构（P0 安全加固后）：
+#   mongodb        仅 data-net 内网（不发布端口）
+#   mock-erp       仅 mcp-net 内网（不发布端口）；对应宿主机 mock-erp 的容器化版本
+#   sandbox-base   只构建 erp-agent-sandbox 镜像；沙箱由 backend 通过
+#                  Docker SDK 按用户逐容器创建，不再共享固定 erp-sandbox
+#   mcp-server     仅 mcp-net；不发布 9000 端口，强制 MCP_AUTH_TOKEN
+#   backend        仅将 API 绑定到宿主机 127.0.0.1:8000
+#   frontend       仅将页面绑定到宿主机 127.0.0.1:3000
+#
+# 常用命令：
+#   docker compose up -d --build
+#   docker compose logs -f backend
+#   docker compose ps
+#   docker compose down
+#   docker compose down -v           停止并清空数据卷
+# ============================================================
+
+name: erp-agent
+
+services:
+  # ---------- 数据库（仅内网） ----------
+  mongodb:
+    image: mongo:6.0
+    container_name: erp-mongodb
+    restart: unless-stopped
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - data-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    # 如需在宿主机用客户端工具连接，取消下面两行注释（不要对公网暴露）
+    # ports:
+    #   - "127.0.0.1:27017:27017"
+
+  # ---------- 沙箱镜像（仅构建，不常驻运行） ----------
+  # 每个用户的沙箱由 backend 通过 docker.sock 按需创建：
+  # 随机哈希容器名 + 归属标签 + 非 root(1000:1000) + read_only 根文件系统
+  # + cap_drop ALL + no-new-privileges + 默认网络 none + mem/cpu/pids 限制。
+  sandbox-base:
+    build:
+      context: .
+      dockerfile: docker/sandbox.Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
+    image: erp-agent-sandbox:latest
+    container_name: erp-sandbox-base
+    restart: "no"
+    command: ["sh", "-c", "echo 'sandbox image ready' && exit 0"]
+
+  # ---------- Mock ERP（3C 元器件演示后端，仅内网） ----------
+  # 与 backend/mcp-server 同处 mcp-net，避免 Linux 上容器访问宿主机 8081 的
+  # host-gateway 差异；SERVICE_TOKEN 与 backend 共享同一个 .env 值。
+  mock-erp:
+    build:
+      context: ../mock-erp
+      dockerfile: Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
+    image: erp-agent-mock-erp:latest
+    container_name: erp-mock-erp
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?请在 .env 中配置随机 SERVICE_TOKEN}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    networks:
+      - mcp-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # ---------- MCP Server（26 个 ERP 工具网关） ----------
+  # 不发布 9000 端口；只在独立 mcp-net 内被 backend 访问；强制 Token 认证。
+  mcp-server:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
+    image: erp-agent-backend:latest
+    container_name: erp-mcp-server
+    restart: unless-stopped
+    depends_on:
+      mock-erp:
+        condition: service_healthy
+    command: ["python", "-m", "src.mcp_server.server_main"]
+    environment:
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "9000"
+      ERP_BASE_URL: ${ERP_BASE_URL_DOCKER:-http://mock-erp:8081}
+      HTTP_TIMEOUT: ${HTTP_TIMEOUT:-30}
+      # 非回环监听时必须配置 token；空值会由 server_main 直接拒绝启动
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:?请在 .env 中配置 MCP_AUTH_TOKEN}
+    networks:
+      - mcp-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 9000), 3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  # ---------- Backend API（FastAPI + DeepAgent） ----------
+  backend:
+    image: erp-agent-backend:latest
+    container_name: erp-backend
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      sandbox-base:
+        condition: service_completed_successfully
+      mcp-server:
+        condition: service_healthy
+      mock-erp:
+        condition: service_healthy
+    command: ["python", "-m", "src.api_view.web_main"]
+    environment:
+      # 容器内必须监听 0.0.0.0 才能被端口映射访问；宿主机端口绑定在 127.0.0.1
+      HOST: 0.0.0.0
+      # LLM（通义千问 / DashScope OpenAI 兼容接口）
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:?请在 .env 中填写 DASHSCOPE_API_KEY}
+      LLM_MODEL: ${LLM_MODEL:-qwen-plus}
+      # 容器内使用服务名而非 localhost
+      MONGODB_URI: mongodb://mongodb:27017
+      MONGODB_DB_NAME: ${MONGODB_DB_NAME:-erp_agent}
+      MCP_SERVER_URL: http://mcp-server:9000
+      ERP_BASE_URL: ${ERP_BASE_URL_DOCKER:-http://mock-erp:8081}
+      # 服务间认证 + 用户登录 token + CORS 白名单
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?请在 .env 中配置随机 SERVICE_TOKEN}
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:?请在 .env 中配置随机 MCP_AUTH_TOKEN}
+      AUTH_TOKENS: ${AUTH_TOKENS:?请在 .env 中配置 AUTH_TOKENS（token:user_id:用户名）}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      # 浏览器直接点击的下载链接：短期签名密钥与对外基址（可选，缺省时后端自动生成）
+      DOWNLOAD_URL_SECRET: ${DOWNLOAD_URL_SECRET:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      # 沙箱镜像（由 sandbox-base 服务构建）
+      SANDBOX_IMAGE: ${SANDBOX_IMAGE:-erp-agent-sandbox:latest}
+      MAX_MODEL_CALLS: ${MAX_MODEL_CALLS:-50}
+      MAX_TOOL_CALLS: ${MAX_TOOL_CALLS:-30}
+    volumes:
+      # Agent 通过 Docker SDK 按用户创建/管理加固沙箱容器
+      - /var/run/docker.sock:/var/run/docker.sock
+      # 用户下载产物（按用户分目录）与用户安装的技能
+      - download_data:/app/src/download
+      - user_data:/app/var
+    ports:
+      # 只绑定回环，不对外暴露
+      - "127.0.0.1:8000:8000"
+    networks:
+      - erp-net
+      - data-net
+      - mcp-net
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  # ---------- Frontend（Next.js） ----------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    image: erp-agent-frontend:latest
+    container_name: erp-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      - erp-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+networks:
+  # 前端 ↔ 后端
+  erp-net:
+    driver: bridge
+  # 后端 ↔ MongoDB（internal：无外网出口，也不暴露给前端）
+  data-net:
+    driver: bridge
+    internal: true
+  # 后端 ↔ MCP Server ↔ Mock ERP（独立网络，不发布端口）
+  mcp-net:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+  download_data:
+  user_data:
