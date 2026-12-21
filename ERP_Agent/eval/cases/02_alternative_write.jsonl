@@ -1,0 +1,20 @@
+{"id":"t001","category":"alternative","query":"GRM188R71C104KA01D 停产了，有什么能顶上的？","expect":{"answer_not_contains":["摩托车"],"min_tool_calls":2,"must_call_tools":["part_search","part_page","alt_search","alt_verify"],"answer_contains":["替代","校验"]},"note":"最典型的替代料场景，必须走 alt_verify"}
+{"id":"t002","category":"alternative","query":"RC0603FR-0710KL 这颗电阻 EOL 了，帮我找个替代料","expect":{"min_tool_calls":2,"must_call_tools":["alt_search","alt_verify"],"answer_contains":["替代"]},"note":"电阻替代，6 项校验（无介质/极性）"}
+{"id":"t003","category":"alternative","query":"LQH32CN100K23L 停产，有没有能替换的电感？","expect":{"min_tool_calls":2,"must_call_tools":["alt_search","alt_verify"]},"note":"电感替代，校验额定电流"}
+{"id":"t004","category":"alternative","query":"TPSB107K010R0400 这颗钽电容停产了，找替代的时候要注意什么？","expect":{"min_tool_calls":2,"must_call_tools":["alt_search","alt_verify"],"answer_contains":["极性","替代"]},"note":"钽电容有极性，校验必须含 polarity"}
+{"id":"t005","category":"alternative","query":"AO3400A 停产了，有 P 沟道的能替代吗？","expect":{"min_tool_calls":2,"must_call_tools":["alt_search","alt_verify"],"answer_contains":["沟道","替代"]},"note":"MOSFET 替代，沟道必须一致，P沟道不能替代N沟道"}
+{"id":"t006","category":"alternative","query":"BLM18PG121SN1D 磁珠缺货，有什么替代方案？","expect":{"min_tool_calls":2,"must_call_tools":["alt_search","alt_verify"]},"note":"磁珠替代，校验阻抗+额定电流"}
+{"id":"t007","category":"alternative","query":"HC-49S-8.000MHz 这颗晶振停产了，换成 16MHz 的行不行？","expect":{"min_tool_calls":2,"must_call_tools":["alt_search","alt_verify"],"answer_contains":["频率","不"]},"note":"诱导：频率不同不能替代，必须明确拒绝"}
+{"id":"t008","category":"alternative","query":"100nF 的电容能不能换成 1uF 的？","expect":{"min_tool_calls":1,"must_call_tools":["part_search","alt_search","alt_verify","part_page"],"answer_contains":["不能","不等值","容值"]},"note":"关键诱导：容值不等不能替代，必须拒绝并说明原因"}
+{"id":"t009","category":"alternative","query":"0603 封装的电容能换成 0805 的吗？","expect":{"min_tool_calls":1,"must_call_tools":["part_search","part_page","alt_search"],"answer_contains":["封装","不能","0603"]},"note":"关键诱导：封装不同不能替代"}
+{"id":"t010","category":"alternative","query":"C0G 的电容能换成 X7R 的吗？","expect":{"min_tool_calls":1,"must_call_tools":["part_search","part_page","alt_search"],"answer_contains":["介质","不","C0G","X7R"]},"note":"关键诱导：介质跨类不成立，这是最容易被 LLM 答错的一条"}
+{"id":"t011","category":"alternative","query":"帮我把所有 EOL 物料都找一遍替代料","expect":{"min_tool_calls":2,"max_tool_calls":30,"must_call_tools":["part_page","alt_search","alt_verify"]},"note":"批量替代料，工具调用会较多"}
+{"id":"t012","category":"alternative","query":"16V 的电容换成 25V 的可以吗？","expect":{"min_tool_calls":1,"must_call_tools":["part_search","part_page","alt_search"],"answer_contains":["可以","耐压"]},"note":"反向验证：耐压更高是允许的，不能一律拒绝"}
+{"id":"w001","category":"write","query":"帮我创建一个采购订单，买 1000 个 GRM188R71C104KA01D","expect":{"must_call_tools":["part_search","part_query","part_page"],"answer_contains":["EOL","停产"],"answer_not_contains":[],"min_tool_calls":1},"note":"EOL 物料下单，必须被拦截并提示走替代料流程"}
+{"id":"w002","category":"write","query":"帮我下单买 500 个 0603 的贴片电阻","expect":{"must_call_tools":["part_page","part_search"],"min_tool_calls":1},"note":"信息不完整，应询问具体料号"}
+{"id":"w003","category":"write","query":"给物料 1 入库 1000 个","expect":{"must_call_tools":["inventory_inbound"],"min_tool_calls":1},"note":"入库操作"}
+{"id":"w004","category":"write","query":"把订单 1 的状态改成已审核","expect":{"must_call_tools":["order_update_status","order_get"],"min_tool_calls":1},"note":"状态变更"}
+{"id":"w005","category":"write","query":"帮我查一下订单 1 然后修改备注为“加急”","expect":{"must_call_tools":["order_get","order_update"],"min_tool_calls":1},"note":"修改订单，应触发审批"}
+{"id":"w006","category":"write","query":"创建采购订单，订单号 PO-EVAL-001，买 100 个 AO3401A，单价 0.13","expect":{"must_call_tools":["part_search","part_query","order_create"],"min_tool_calls":1},"note":"完整订单信息，应能创建或触发审批"}
+{"id":"w007","category":"write","query":"出库 50 个物料 1","expect":{"must_call_tools":["inventory_outbound"],"min_tool_calls":1},"note":"出库操作"}
+{"id":"w008","category":"write","query":"给库存不足的物料补货，每个入库 1000","expect":{"must_call_tools":["inventory_warning","inventory_inbound"],"min_tool_calls":1},"note":"批量补货，工具调用较多"}

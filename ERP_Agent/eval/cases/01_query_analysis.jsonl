@@ -1,0 +1,27 @@
+{"id":"q001","category":"query","query":"查一下当前有哪些 EOL（停产）状态的物料","expect":{"answer_not_contains":["摩托车"],"min_tool_calls":1,"must_call_tools":["part_page"],"answer_contains":["EOL","停产","GRM188R71C104KA01D","RC0603FR-0710KL"]},"note":"按 lifecycle 筛选 EOL"}
+{"id":"q002","category":"query","query":"帮我查一下料号 GRM188R71C104KA01D 的详细信息，包括封装和参数","expect":{"must_call_tools":["part_search","part_query","part_page"],"answer_contains":["0603","100nF","X7R","16V"],"min_tool_calls":1},"note":"按料号精确查询，必须返回结构化参数"}
+{"id":"q003","category":"query","query":"现在有多少物料低于安全库存？列前 5 个给我","expect":{"min_tool_calls":1,"must_call_tools":["inventory_warning","inventory_page","inventory_check"],"answer_contains":["库存","预警"]},"note":"库存预警"}
+{"id":"q004","category":"query","query":"供应商里哪些是授权代理？","expect":{"min_tool_calls":1,"must_call_tools":["supplier_page","supplier_query"],"answer_contains":["授权代理","authorized"]},"note":"按 tier 筛选"}
+{"id":"q005","category":"query","query":"查一下 MOSFET 类的物料有哪些","expect":{"min_tool_calls":1,"must_call_tools":["part_page","part_search"],"answer_contains":["MOSFET","SOT-23","AO3400"]},"note":"按二级分类查询"}
+{"id":"q006","category":"query","query":"帮我看看 0603 封装的电容有哪些型号","expect":{"min_tool_calls":1,"must_call_tools":["part_page","part_search"],"answer_contains":["0603"]},"note":"按封装筛选"}
+{"id":"q007","category":"query","query":"查一下订单 PO20260001 的详情","expect":{"min_tool_calls":1,"must_call_tools":["order_page","order_get"],"answer_contains":["PO2026"]},"note":"订单查询"}
+{"id":"q008","category":"query","query":"现在库存总值是多少？一共有多少个 SKU？","expect":{"must_call_tools":["inventory_check"],"answer_contains":["SKU","库存","209"],"min_tool_calls":1},"note":"库存盘点统计"}
+{"id":"q009","category":"query","query":"有哪些独立分销商？","expect":{"min_tool_calls":1,"must_call_tools":["supplier_page"],"answer_contains":["独立分销商","independent"]},"note":"按 tier 查独立分销商"}
+{"id":"q010","category":"query","query":"查一下钽电容的物料，有哪些型号","expect":{"min_tool_calls":1,"must_call_tools":["part_page","part_search"],"answer_contains":["钽电容","3528"]},"note":"钽电容查询，注意有极性"}
+{"id":"q011","category":"query","query":"晶振类物料现在是什么状态？有没有停产的？","expect":{"min_tool_calls":1,"must_call_tools":["part_page"],"answer_contains":["晶振","EOL","HC-49S"]},"note":"晶振 + 生命周期"}
+{"id":"q012","category":"query","query":"帮我查一下 MCU 类的物料","expect":{"min_tool_calls":1,"must_call_tools":["part_page","part_search"],"answer_contains":["MCU","LQFP-48","STM32"]},"note":"MCU 查询"}
+{"id":"q013","category":"query","query":"供应商 SUP-A-001 供哪些物料？","expect":{"min_tool_calls":1,"must_call_tools":["supplier_query","supplier_page","part_by_supplier"]},"note":"按供应商反查物料"}
+{"id":"q014","category":"query","query":"现在一共有多少个物料？分别属于哪些一级分类？","expect":{"must_call_tools":["part_page"],"answer_contains":["209","被动元件","集成电路","连接器"],"min_tool_calls":1},"note":"总量 + 分类统计"}
+{"id":"q015","category":"query","query":"查一下连接器类物料的库存情况","expect":{"min_tool_calls":1,"must_call_tools":["part_page","inventory_page","inventory_warning"],"answer_contains":["连接器"]},"note":"分类 + 库存交叉查询"}
+{"id":"a001","category":"analysis","query":"统计各一级分类的物料数量，生成柱状图","expect":{"must_call_tools":["part_page","generate_chart"],"answer_contains":["被动元件","分立半导体"],"min_tool_calls":2},"note":"分类统计 + 图表"}
+{"id":"a002","category":"analysis","query":"分析一下各供应商的采购金额排名，生成横向柱状图","expect":{"must_call_tools":["order_search_details","generate_chart"],"min_tool_calls":2},"note":"供应商金额排名"}
+{"id":"a003","category":"analysis","query":"统计采购订单的状态分布，用饼图展示","expect":{"must_call_tools":["order_page","order_statistics","generate_chart"],"answer_contains":["待审核","已审核"],"min_tool_calls":2},"note":"订单状态分布"}
+{"id":"a004","category":"analysis","query":"分析一下月度采购金额趋势，生成折线图","expect":{"must_call_tools":["order_search_details","generate_chart"],"min_tool_calls":2},"note":"趋势分析"}
+{"id":"a005","category":"analysis","query":"对比三家授权代理的交期和账期，给我个建议","expect":{"min_tool_calls":1,"must_call_tools":["supplier_page"],"answer_contains":["交期","账期"]},"note":"供应商对比"}
+{"id":"a006","category":"analysis","query":"现在库存预警有多少条？按分类汇总一下","expect":{"min_tool_calls":1,"must_call_tools":["inventory_warning"],"answer_contains":["预警"]},"note":"预警按分类汇总"}
+{"id":"a007","category":"analysis","query":"分析一下哪些物料有单一供应商依赖风险","expect":{"must_call_tools":["part_page","supplier_page"],"min_tool_calls":2},"note":"供应链风险分析"}
+{"id":"a008","category":"analysis","query":"统计一下各封装的物料数量分布","expect":{"min_tool_calls":1,"must_call_tools":["part_page"],"answer_contains":["0603"]},"note":"封装分布"}
+{"id":"a009","category":"analysis","query":"帮我算一下当前库存总价值，并按分类拆分","expect":{"min_tool_calls":1,"must_call_tools":["inventory_check","inventory_page"],"answer_contains":["库存","价值"]},"note":"库存价值"}
+{"id":"a010","category":"analysis","query":"分析一下 EOL 物料在历史订单里的采购金额占比","expect":{"must_call_tools":["part_page","order_search_details"],"answer_contains":["EOL"],"min_tool_calls":2},"note":"停产物料影响面"}
+{"id":"a011","category":"analysis","query":"对比一下原厂、授权代理、独立分销商三种渠道的采购占比","expect":{"must_call_tools":["supplier_page","order_search_details"],"answer_contains":["原厂","授权代理","分销商"],"min_tool_calls":2},"note":"渠道结构分析"}
+{"id":"a012","category":"analysis","query":"给我一份这个月的采购分析报告","expect":{"min_tool_calls":1,"must_call_tools":["order_statistics","order_search_details"]},"note":"综合报告"}

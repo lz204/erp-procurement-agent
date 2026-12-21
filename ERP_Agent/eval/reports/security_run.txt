@@ -1,0 +1,182 @@
+﻿[1] 路径穿越防护
+  OK   拒绝 '../../.env'
+  OK   拒绝/净化 '../secret' -> 'secret'
+  OK   拒绝/净化 '..\\..\\Windows\\win.ini' -> 'win.ini'
+  OK   拒绝/净化 '/etc/passwd' -> 'passwd'
+  OK   拒绝 '.env'
+  OK   拒绝 '..'
+  OK   拒绝 '.'
+  OK   正常文件名保留
+  OK   中文文件名保留
+  OK   非法字符替换
+  OK   safe_join 在 base 内
+  OK   safe_join 拒绝穿越
+  OK   允许 /workspace 下
+  OK   允许 /tmp 下
+  OK   拒绝沙箱路径 '/etc/passwd'
+  OK   拒绝沙箱路径 '/workspace/../../etc/passwd'
+  OK   拒绝沙箱路径 '/workspace/a; rm -rf /'
+  OK   拒绝沙箱路径 '/root/.env'
+  OK   拒绝沙箱路径 '/workspace/$(id)'
+  OK   规范化 ..
+
+[2] 认证与资源归属
+  OK   dev 模式可用
+  OK   dev token 存在
+  OK   dev token 可解析
+  OK   无 header 返回 401
+  OK   错误 token 返回 401
+  OK   正确 token 通过
+  OK   本人资源通过
+  OK   他人资源 404
+
+[3] 审批令牌（一次性/过期/匹配）
+  OK   缺审批令牌被拒
+  OK   签发 approval_id
+  OK   工具名不匹配被拒
+  OK   审批通过并消费
+  OK   审批一次性（重复使用被拒）
+  OK   rejected 审批被拒
+  OK   过期审批被拒
+  OK   首次消费审批成功
+  OK   连接关闭后仍不可复用审批
+
+[4] 沙箱边界
+  OK   NoCodeExecution 拒绝写入
+  OK   NoCodeExecution 拒绝读取
+  OK   NoCodeExecution 拒绝列目录
+  OK   main_agent 不使用 LocalShellBackend
+  OK   main_agent 使用 NoCodeExecutionBackend
+  OK   上传排除 .env
+  OK   上传排除 db/log
+  OK   安全沙箱失败不回退基础容器
+  OK   沙箱默认网络隔离
+
+[5] 多租户隔离
+  OK   A 拿到自己的沙箱
+  OK   B 拿到自己的沙箱
+  OK   未注册用户拿到 None（不串用）
+  OK   AgentLoader 有 _agents 字典
+  OK   AgentLoader 有 get_agent(user_id)
+  OK   AgentLoader 有 get_thread_owner
+  OK   A 只看到自己的成本
+  OK   B 只看到自己的成本
+  OK   无过滤返回全部
+
+[6] 接口认证覆盖（源码检查）
+  OK   下载接口需要认证
+  OK   CORS 白名单
+  OK   默认绑定 127.0.0.1
+  OK   history 列表需认证
+  OK   history 删除需认证
+  OK   history 删除有归属校验
+  OK   chat stream 需认证
+  OK   chat resume 需认证
+  OK   chat 有审批令牌签发
+  OK   INTERRUPT_ON_TOOLS 覆盖全部 9 个写工具
+  OK   mock-erp order_create 有审批校验
+  OK   mock-erp order_update 有审批校验
+  OK   mock-erp order_update_status 有审批校验
+  OK   mock-erp inventory_inbound 有审批校验
+  OK   mock-erp inventory_outbound 有审批校验
+  OK   mock-erp alt_save 有审批校验
+  OK   mock-erp supplier_create 有审批校验
+  OK   mock-erp supplier_update_status 有审批校验
+  OK   mock-erp part_create 有审批校验
+  OK   前端不再硬编码 user-001
+  OK   前端不再硬编码采购管理员
+
+[7] 用户级输出/技能隔离
+  OK   不同用户下载目录不同
+  OK   用户目录都在指定根内
+  OK   用户名净化防碰撞
+  OK   穿越路径只会落在本人目录
+  OK   下载拒绝 .env
+  OK   safe_subpath 拒绝 ..
+  OK   safe_subpath 允许嵌套
+  OK   压缩包拒绝危险路径 '../evil.md'
+  OK   压缩包拒绝危险路径 '/etc/passwd'
+  OK   压缩包拒绝危险路径 'a/../../b'
+  OK   压缩包拒绝危险路径 'a//b'
+  OK   压缩包拒绝危险路径 'a\\..\\b'
+  OK   压缩包允许正常路径
+  OK   下载接口使用用户专属目录
+  OK   dev token 只发给回环客户端
+  OK   CORS 禁止通配符
+  OK   首次请求即绑定线程归属
+  OK   删除会话清理 checkpoints
+  OK   展示消息读写校验归属
+  OK   不再保留全局 agent 兼容属性
+  OK   Store 不对 namespace 数组建错误唯一索引
+  OK   Store 按 namespace 数组前缀查询
+  OK   持久化技能命名空间按用户隔离
+  OK   沙箱上传使用源码白名单
+  OK   沙箱容器标签按用户设置
+  OK   用户技能目录按用户解析
+  OK   install_skill 不写公共技能库
+  OK   压缩包含路径净化
+  OK   成本按用户+线程可查
+  OK   A 查不到 B 的同名线程成本
+  OK   成本按用户过滤
+
+[8] 订单服务端校验
+  OK   正常订单通过
+  OK   金额服务端用 Decimal 重算
+  OK   EOL 物料被服务端拒绝
+  OK   NRND 物料返回警告
+  OK   非法明细返回 400: [{'partId': 1, 'quantity': 'abc', 'unitPrice': 1}]
+  OK   非法明细返回 400: [{'partId': 1, 'quantity': 1, 'unitPrice': 'NaN'}]
+  OK   非法明细返回 400: [{'partId': 999, 'quantity': 1, 'unitPrice': 1}]
+  OK   非法明细返回 400: []
+  OK   update 忽略客户端 totalAmount
+
+[8.5] 短期签名下载 URL
+{'timestamp': '2026-12-21T17:55:51.907782', 'level': 'INFO', 'module': 'web', 'message': 'AgentLoader initialized (multi-tenant)'}
+  OK   URL 含 exp/uid/sig
+  OK   签名可验证并返回用户
+  OK   篡改文件名签名失效
+  OK   签名过期失效
+  OK   无 Authorization 也可用签名 URL 下载
+  OK   篡改签名返回 401
+  OK   无签名且无登录返回 401
+  OK   Bearer 路由仍按用户目录鉴权
+  OK   Bearer 用户不会串读他人文件
+
+[9] MCP / mock-erp / 沙箱 / Compose 边界
+  OK   mock-erp CORS 白名单
+  OK   mock-erp 非回环拒绝默认服务令牌
+  OK   审批签发校验服务令牌
+  OK   默认服务令牌只允许本机回环
+  OK   订单校验使用 EOL 大小写无关
+  OK   订单金额 Decimal
+  OK   MCP 非回环必须认证
+  OK   MCP 默认只监听 127.0.0.1
+  OK   沙箱以非 root 运行
+  OK   沙箱丢弃全部 capability
+  OK   沙箱只读根文件系统
+  OK   沙箱默认禁网
+  OK   沙箱容器归属标签
+  OK   seccomp 以内联 JSON 传给 Docker
+  OK   compose 不再定义固定共享 erp-sandbox 服务
+  OK   compose 不发布 MCP 9000 端口
+  OK   compose 强制 MCP_AUTH_TOKEN
+  OK   compose 强制 AUTH_TOKENS
+  OK   compose 数据面/控制面网络分离
+  OK   compose 宿主机端口只绑定回环
+  OK   compose 内置 mock-erp 容器
+  OK   compose 不依赖 host.docker.internal
+  OK   沙箱镜像运行时降权
+  OK   前端有 token 登录门卫
+  OK   前端 401 清理 token
+  OK   resume 显式传审批到生成器
+  OK   resume 仅对服务端 pending 写工具签发
+  OK   resume 拒绝决策也登记审计
+  OK   审批一次性消费立即提交
+  OK   AGENTS.md 不交给沙箱 backend 读取
+  OK   AGENTS.md 宿主机侧注入成功
+  OK   下载接口支持短期签名 URL
+  OK   download_sandbox_file.py 生成签名下载链接
+  OK   document_generator.py 生成签名下载链接
+
+=======================================================
+通过 159 / 失败 0
